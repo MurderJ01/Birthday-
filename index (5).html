@@ -1,0 +1,664 @@
+<title>Kado Virtual</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,500;1,500;1,600&family=Lilita+One&family=Special+Elite&display=swap">
+<style>
+/* Layout: satu panggung layar penuh, setiap halaman bertumpuk dan hanya satu yang tampil (diatur lewat #hash). */
+:root {
+  --plum: #2b0630;
+  --wine: #6a0a52;
+  --magenta: #e5139d;
+  --hot: #ff4fc4;
+  --blush: #ffd9ee;
+  --paper: #f7f1f4;
+  --ink: #3b1230;
+  --lime: #78e03c;
+  --gold: #d9a441;
+  --script: "Pinyon Script", "Snell Roundhand", cursive;
+  --serif: "Cormorant Garamond", Georgia, serif;
+  --type: "Special Elite", "Courier New", monospace;
+  --pill: "Lilita One", "Arial Rounded MT Bold", Arial, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--plum);
+  color: var(--blush);
+  font-family: var(--serif);
+  overflow: hidden;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0;
+}
+#bg {
+  position: fixed; inset: 0; z-index: 0;
+  background:
+    radial-gradient(120% 80% at 100% 100%, var(--magenta) 0%, rgba(229,19,157,0) 60%),
+    radial-gradient(90% 70% at 0% 0%, #12011a 0%, rgba(18,1,26,0) 70%),
+    linear-gradient(135deg, var(--plum) 0%, var(--wine) 45%, #c20f8a 100%);
+}
+#bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 120%, rgba(255,120,210,.35), transparent 55%); }
+#hearts { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+
+#stage { position: relative; z-index: 2; height: 100%; max-width: 560px; margin: 0 auto; }
+.page {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding-block: calc(env(safe-area-inset-top, 0px) + 56px) calc(env(safe-area-inset-bottom, 0px) + 20px);
+  opacity: 0; visibility: hidden; transform: scale(.98);
+  transition: opacity .5s ease, transform .5s ease, visibility 0s linear .5s;
+  overflow-y: auto; overflow-x: hidden;
+}
+.page.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+
+.back {
+  position: fixed; z-index: 20;
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  right: max(16px, env(safe-area-inset-right, 0px));
+  font: 400 15px/1 var(--pill); letter-spacing: .04em;
+  background: var(--lime); color: #17310a;
+  border: 0; border-radius: 999px; padding: 10px 18px;
+  box-shadow: 0 0 0 2px #17310a, 0 6px 0 #3f8f1a, 0 10px 18px rgba(0,0,0,.35);
+  cursor: pointer;
+  opacity: 0; visibility: hidden; transition: opacity .3s;
+}
+.back.on { opacity: 1; visibility: visible; }
+.back:active { transform: translateY(3px); box-shadow: 0 0 0 2px #17310a, 0 3px 0 #3f8f1a; }
+button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.script { font-family: var(--script); font-weight: 400; line-height: 1.05; text-wrap: balance; }
+.title { font-size: clamp(2.6rem, 11vw, 4.2rem); color: #ffe3f4; text-shadow: 0 2px 18px rgba(255,79,196,.7); margin: 0; text-align: center; }
+.hint { font: 400 .8rem/1 var(--type); letter-spacing: .18em; text-transform: uppercase; color: var(--blush); opacity: .85; }
+
+/* ---------- 1. Amplop ---------- */
+#intro { gap: 28px; }
+.env { position: relative; width: min(72vw, 320px); aspect-ratio: 3 / 2; cursor: pointer; filter: drop-shadow(0 24px 30px rgba(0,0,0,.4)); border: 0; background: none; padding: 0; perspective: 900px; }
+.env .back-panel { position: absolute; inset: 0; z-index: 0; background: #d8b7c9; border-radius: 6px; }
+.env .letter { position: absolute; left: 7%; right: 7%; top: 6%; bottom: 8%; background: var(--paper); border-radius: 4px; z-index: 1; transition: transform .9s cubic-bezier(.2,.8,.2,1) .7s; display: grid; place-items: center; }
+.env .letter span { font: 400 clamp(1.5rem, 7vw, 2.1rem)/1 var(--script); color: var(--wine); }
+.env .front { position: absolute; inset: 0; z-index: 2; border-radius: 6px; background: linear-gradient(to top, #f3e2ea, #e7cbd9); clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%); }
+.env .flap { position: absolute; left: 0; right: 0; top: 0; height: 58%; background: linear-gradient(#f6e8ef, #e6c8d8); clip-path: polygon(0 0, 100% 0, 50% 100%); transform-origin: top; transition: transform .8s cubic-bezier(.5,0,.2,1), z-index 0s linear .4s; z-index: 3; border-radius: 6px 6px 0 0; }
+.env .seal { position: absolute; left: 50%; top: 58%; width: 17%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff7fd0, #b3087a 70%); box-shadow: 0 3px 8px rgba(0,0,0,.4); z-index: 4; display: grid; place-items: center; color: #ffd9ee; font-size: 1.1rem; transition: opacity .3s, transform .4s; }
+.env.open .flap { transform: rotateX(180deg); z-index: 0; }
+.env.open .back-panel { z-index: 0; }
+.env.open .seal { opacity: 0; transform: translate(-50%, -50%) scale(1.6); }
+.env.open .letter { transform: translateY(-62%); }
+.env:not(.open) { animation: bob 2.6s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+.glowring { position: absolute; left: 50%; top: 50%; width: 130%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255,79,196,.45), transparent 62%); z-index: -1; filter: blur(10px); }
+
+/* ---------- 2. Kartu ucapan ---------- */
+#kartu { gap: 18px; }
+.card { position: relative; width: min(78vw, 400px); aspect-ratio: 1 / 1.1; margin-inline: auto; }
+.paper { position: absolute; left: 20%; right: 20%; top: 14%; bottom: 18%; background: linear-gradient(160deg, #fff, var(--paper) 60%, #ecdde5); clip-path: polygon(0 12%, 50% 0, 100% 12%, 100% 100%, 0 100%); border-radius: 6px; box-shadow: 0 16px 30px rgba(0,0,0,.3); display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 12%; text-align: center; }
+.paper .hb { font: 400 clamp(1.3rem, 6vw, 2rem)/1 var(--script); color: #b47bb0; white-space: nowrap; }
+.paper .who { font: 500 .8rem/1.2 var(--type); color: #8a5a82; letter-spacing: .1em; margin-top: 6px; }
+.paper .dt { font: 400 .62rem/1 var(--type); color: #a98aa4; margin-top: 6px; }
+.ph { position: absolute; overflow: hidden; background: #f2dce8; }
+.ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pol { background: #fff; padding: 4% 4% 14%; box-shadow: 0 8px 16px rgba(0,0,0,.3); overflow: visible; }
+.pol .ph { position: relative; width: 100%; aspect-ratio: 1; }
+.k-heart { position: absolute; left: -4%; top: 34%; width: 32%; aspect-ratio: 1; transform: rotate(-8deg); filter: drop-shadow(0 6px 8px rgba(0,0,0,.3)); }
+.k-heart .heartwrap { position: absolute; inset: 0; background: #fff; clip-path: url(#heartclip); }
+.k-heart .heartwrap .ph { position: absolute; inset: 7%; clip-path: url(#heartclip); }
+.k-pol-a { left: 6%; top: 60%; width: 30%; transform: rotate(-9deg); }
+.k-strip { right: -2%; top: 22%; width: 22%; background: #fff; padding: 3%; box-shadow: 0 8px 16px rgba(0,0,0,.3); transform: rotate(8deg); display: grid; gap: 3%; }
+.k-strip .ph { position: relative; aspect-ratio: 1; }
+.rose { position: absolute; width: 20%; aspect-ratio: 1; filter: drop-shadow(0 4px 6px rgba(0,0,0,.35)); }
+.fly { position: absolute; width: 18%; left: 38%; bottom: 0; transform: rotate(-12deg); }
+.tap { font: 400 .95rem/1 var(--type); color: #ffe3f4; text-decoration: underline; text-underline-offset: 5px; letter-spacing: .12em; text-transform: uppercase; cursor: pointer; background: none; border: 0; padding: 10px; animation: pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .55; } }
+
+/* ---------- 3. Pilih kejutan ---------- */
+#pilih { gap: 30px; }
+.choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 18px; width: min(88vw, 400px); }
+.choice { background: none; border: 0; color: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: 16px; transition: transform .25s; }
+.choice:hover, .choice:focus-visible { transform: translateY(-6px) rotate(-2deg); }
+.choice svg { width: clamp(76px, 24vw, 104px); height: auto; filter: drop-shadow(0 8px 10px rgba(0,0,0,.4)); }
+.choice span { font: 400 clamp(1.6rem, 7vw, 2.2rem)/1 var(--script); color: #ffe3f4; text-shadow: 0 0 12px rgba(255,79,196,.8); }
+@media (min-width: 480px) { .choices { grid-template-columns: repeat(4, 1fr); width: min(92vw, 520px); } }
+
+/* ---------- 4. Journey ---------- */
+#journey { gap: 14px; justify-content: flex-start; }
+.wall { position: relative; width: min(92vw, 440px); display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px 14px; padding: 10px 6px 30px; }
+.pcard { background: #fff; padding: 8px 8px 38px; box-shadow: 0 10px 20px rgba(0,0,0,.35); border: 0; cursor: pointer; position: relative; transition: transform .25s; color: #5b2d52; text-align: center; }
+.pcard:nth-child(odd) { transform: rotate(-3deg); }
+.pcard:nth-child(even) { transform: rotate(2.5deg) translateY(14px); }
+.pcard:nth-child(3n) { transform: rotate(-1deg); }
+.pcard:hover, .pcard:focus-visible { transform: rotate(0) scale(1.04); z-index: 3; }
+.pcard .ph { position: relative; aspect-ratio: 1; }
+.pcard small { position: absolute; left: 6px; right: 6px; bottom: 10px; font: 400 .8rem/1.1 var(--script); font-size: 1.15rem; }
+.lightbox { position: fixed; inset: 0; z-index: 30; background: rgba(20,0,28,.82); display: none; place-items: center; padding: 20px; }
+.lightbox.on { display: grid; }
+.lightbox figure { margin: 0; background: #fff; padding: 12px 12px 56px; max-width: min(90vw, 460px); position: relative; box-shadow: 0 20px 50px rgba(0,0,0,.6); transform: rotate(-1.5deg); }
+.lightbox .ph { position: relative; aspect-ratio: 1; width: min(80vw, 420px); }
+.lightbox figcaption { position: absolute; left: 12px; right: 12px; bottom: 12px; text-align: center; font: 400 1.6rem/1 var(--script); color: #5b2d52; }
+
+/* ---------- 5. Moment (surat) ---------- */
+#moment { gap: 6px; justify-content: flex-start; }
+.mscene { position: relative; width: min(94vw, 460px); aspect-ratio: 1 / 1.5; margin-top: 4px; }
+.note { position: absolute; left: 0; top: 8%; width: 68%; padding: 9% 8% 12%; transform: rotate(-3deg);
+  background:
+    radial-gradient(circle at 20% 15%, rgba(0,0,0,.05), transparent 30%),
+    radial-gradient(circle at 80% 70%, rgba(0,0,0,.06), transparent 35%),
+    linear-gradient(120deg, #fbf9fa, #e9e3e7 55%, #f6f1f3);
+  box-shadow: 0 12px 24px rgba(0,0,0,.4); clip-path: polygon(0 2%, 8% 0, 30% 2%, 55% 0, 80% 2%, 100% 0, 99% 40%, 100% 70%, 98% 100%, 70% 98%, 40% 100%, 10% 98%, 0 100%, 2% 60%);
+  color: var(--ink); }
+.note p { margin: 0; font: 400 clamp(.7rem, 2.9vw, .92rem)/1.55 var(--type); }
+.note p + p { margin-top: .6em; }
+.mname { position: absolute; left: 2%; top: 0; z-index: 4; font: 400 clamp(2rem, 9vw, 3rem)/1 var(--script); color: #ffe3f4; text-shadow: 0 2px 14px rgba(255,79,196,.8); transform: rotate(-4deg); }
+.frame { position: absolute; right: 0; top: 14%; width: 40%; aspect-ratio: 3 / 4; padding: 6%; background: linear-gradient(135deg, #f7d77c, #b5812a 45%, #f1cd6a 70%, #8a5e17); box-shadow: 0 10px 20px rgba(0,0,0,.45); border-radius: 4px; transform: rotate(2deg); }
+.frame .ph { position: absolute; inset: 6%; border-radius: 2px; }
+.m-rose1 { left: -5%; top: 14%; width: 22%; } .m-rose2 { left: 6%; top: 60%; width: 20%; } .m-rose3 { right: -4%; top: 12%; width: 20%; }
+.cam { position: absolute; right: 0; bottom: 16%; width: 30%; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
+.deck { position: absolute; left: 10%; bottom: 0; width: 56%; aspect-ratio: 1.55; background: none; border: 0; padding: 0; cursor: pointer; color: #fff; }
+.deck svg { width: 100%; height: 100%; overflow: visible; }
+.deck .disc { transform-origin: 100px 100px; }
+.deck.playing .disc { animation: spin 3.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- 6. Playlist ---------- */
+#playlist { gap: 12px; justify-content: flex-start; }
+.pscene { position: relative; width: min(94vw, 460px); display: grid; gap: 14px; }
+.screen { position: relative; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, #9b1fb0, #ff4fc4 70%, #ffb0e2); box-shadow: 0 0 0 6px #18091c, 0 0 0 8px #3a2540, 0 18px 30px rgba(0,0,0,.5); display: grid; place-items: center; }
+.screen .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; }
+.screen .slide.on { opacity: 1; }
+.screen .slide img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(1.05); }
+.screen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(40,0,50,.78)); }
+.lyric { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 12px; text-align: center; font: 500 clamp(1rem, 4.3vw, 1.3rem)/1.25 var(--serif); font-style: italic; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); min-height: 2.6em; text-wrap: balance; }
+.player { background: rgba(20,2,28,.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,160,225,.35); border-radius: 18px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; }
+.pbtn { grid-row: span 2; width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--hot); color: #3a0030; cursor: pointer; display: grid; place-items: center; box-shadow: 0 0 20px rgba(255,79,196,.7); }
+.pbtn svg { width: 22px; height: 22px; }
+.ptitle { font: 600 1.05rem/1.2 var(--serif); color: #fff; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pbar { height: 5px; border-radius: 4px; background: rgba(255,255,255,.2); overflow: hidden; }
+.pbar i { display: block; height: 100%; width: 0; background: var(--hot); }
+.pextra { display: flex; justify-content: space-between; align-items: center; gap: 10px; grid-column: 1 / -1; font: 400 .7rem/1 var(--type); letter-spacing: .08em; color: var(--blush); opacity: .8; }
+.neon { text-align: center; font-size: 3.2rem; line-height: 1; color: #bfeaff; text-shadow: 0 0 6px #7cd6ff, 0 0 16px #2aa7ff, 0 0 32px #2aa7ff; animation: flick 3s infinite; }
+@keyframes flick { 0%, 92%, 100% { opacity: 1; } 94% { opacity: .55; } 96% { opacity: 1; } 97% { opacity: .7; } }
+
+/* ---------- 7. Gift ---------- */
+#gift { gap: 22px; }
+.giftbox { position: relative; width: min(54vw, 220px); aspect-ratio: 1; border: 0; background: none; cursor: pointer; padding: 0; animation: bob 2.4s ease-in-out infinite; }
+.giftbox svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 14px 18px rgba(0,0,0,.45)); }
+.giftbox .lid { transform-origin: 20px 70px; transition: transform .7s cubic-bezier(.3,1.5,.5,1); }
+.giftbox.open { animation: none; }
+.giftbox.open .lid { transform: translate(-4px, -26px) rotate(-14deg); }
+.gmsg { width: min(88vw, 380px); background: var(--paper); color: var(--ink); border-radius: 6px; padding: 22px 22px 24px; text-align: center; box-shadow: 0 18px 34px rgba(0,0,0,.45); transform: translateY(14px) scale(.96); opacity: 0; visibility: hidden; transition: all .6s cubic-bezier(.2,.8,.2,1); position: relative; }
+.gmsg.on { transform: none; opacity: 1; visibility: visible; }
+.gmsg h3 { margin: 0 0 6px; font: 400 2.3rem/1 var(--script); color: var(--wine); }
+.gmsg p { margin: 0; font: 400 .88rem/1.55 var(--type); }
+.gmsg .vch { margin-top: 14px; border: 2px dashed #c06aa8; padding: 10px; font: 400 .82rem/1.3 var(--type); color: var(--wine); letter-spacing: .06em; text-transform: uppercase; }
+#confetti { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
+
+.muted-note { position: fixed; z-index: 15; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); text-align: center; font: 400 .66rem/1 var(--type); letter-spacing: .14em; color: rgba(255,217,238,.65); pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
+}
+</style>
+
+<div id="bg"></div>
+<canvas id="hearts" aria-hidden="true"></canvas>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<button class="back" id="backBtn" type="button">BACK ◂</button>
+
+<!-- Simbol SVG bersama -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="heartclip" clipPathUnits="objectBoundingBox"><path d="M0.5 0.95 C0.05 0.6 0 0.3 0.15 0.12 C0.3 -0.03 0.46 0.08 0.5 0.22 C0.54 0.08 0.7 -0.03 0.85 0.12 C1 0.3 0.95 0.6 0.5 0.95Z"/></clipPath>
+    <symbol id="rose" viewBox="0 0 100 100">
+      <circle cx="50" cy="50" r="46" fill="#a50d2a"/>
+      <circle cx="50" cy="50" r="40" fill="#c8132f" stroke="#7d0a20" stroke-width="2"/>
+      <path d="M14 52 C14 28 34 14 54 16 C74 18 86 36 82 56 C78 76 58 86 40 82 C24 78 16 66 14 52Z" fill="#d81b3a" stroke="#8b0d24" stroke-width="2"/>
+      <path d="M24 50 C24 34 38 24 52 26 C68 28 76 40 72 54 C68 68 52 74 40 70 C30 66 24 58 24 50Z" fill="#e63252" stroke="#9b1029" stroke-width="2"/>
+      <path d="M34 48 C34 38 44 32 52 34 C62 36 66 44 62 52 C58 60 48 62 42 58 C36 55 34 52 34 48Z" fill="#c8132f" stroke="#7d0a20" stroke-width="2"/>
+      <path d="M44 48 C44 43 50 41 54 43 C58 45 57 51 52 52 C48 53 44 51 44 48Z" fill="#9b1029"/>
+      <path d="M22 30 C34 24 42 28 46 36 M70 24 C62 30 62 38 66 44 M30 72 C40 66 50 70 52 78" fill="none" stroke="#f3a0b4" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+    </symbol>
+    <symbol id="butterfly" viewBox="0 0 100 80">
+      <path d="M50 38 C34 4 6 6 10 30 C12 46 30 50 48 42Z" fill="#f4a9cf" stroke="#d672a8" stroke-width="2"/>
+      <path d="M50 38 C66 4 94 6 90 30 C88 46 70 50 52 42Z" fill="#f4a9cf" stroke="#d672a8" stroke-width="2"/>
+      <path d="M48 44 C30 48 14 60 26 72 C38 80 48 62 49 46Z" fill="#f8c4de" stroke="#d672a8" stroke-width="2"/>
+      <path d="M52 44 C70 48 86 60 74 72 C62 80 52 62 51 46Z" fill="#f8c4de" stroke="#d672a8" stroke-width="2"/>
+      <rect x="47.5" y="30" width="5" height="34" rx="2.5" fill="#8d3f78"/>
+      <path d="M48 30 C44 18 40 14 36 12 M52 30 C56 18 60 14 64 12" stroke="#8d3f78" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="camera" viewBox="0 0 120 90">
+      <rect x="4" y="18" width="112" height="66" rx="8" fill="#2a2a2e"/>
+      <rect x="4" y="30" width="112" height="44" fill="#d8d6d2"/>
+      <rect x="4" y="18" width="112" height="14" rx="6" fill="#141416"/>
+      <rect x="44" y="6" width="32" height="14" rx="3" fill="#3a3a3e"/>
+      <rect x="14" y="8" width="14" height="10" rx="2" fill="#8a8a90"/>
+      <circle cx="60" cy="54" r="26" fill="#17171a"/>
+      <circle cx="60" cy="54" r="20" fill="#2a3340" stroke="#8a8f99" stroke-width="3"/>
+      <circle cx="60" cy="54" r="11" fill="#0d1218"/>
+      <circle cx="54" cy="48" r="4" fill="#6b86a8" opacity=".8"/>
+      <circle cx="102" cy="26" r="4" fill="#c8c8cc"/>
+    </symbol>
+  </defs>
+</svg>
+
+<main id="stage">
+
+  <!-- 1. Amplop -->
+  <section class="page" id="intro" aria-label="Amplop">
+    <div class="hint">Untuk <span data-bind="to">Nama Penerima</span></div>
+    <button class="env" id="env" type="button" aria-label="Buka amplop">
+      <div class="glowring"></div>
+      <div class="back-panel"></div>
+      <div class="letter"><span>Happy Birthday</span></div>
+      <div class="front"></div>
+      <div class="flap"></div>
+      <div class="seal" aria-hidden="true">♥</div>
+    </button>
+    <div class="script title" style="font-size:clamp(2rem,9vw,3.2rem)">Press the Envelope</div>
+  </section>
+
+  <!-- 2. Kartu -->
+  <section class="page" id="kartu" aria-label="Kartu ulang tahun">
+    <div class="card">
+      <div class="paper">
+        <div class="hb">Happy Birthday</div>
+        <div class="who" data-bind="to">Nama Penerima</div>
+        <div class="dt" data-bind="date">00.00.0000</div>
+      </div>
+      <div class="k-heart"><div class="heartwrap"><div class="ph" data-photo="0"></div></div></div>
+      <div class="ph pol k-pol-a"><div class="ph" data-photo="1"></div></div>
+      <div class="k-strip ph" style="background:#fff">
+        <div class="ph" data-photo="2"></div><div class="ph" data-photo="3"></div><div class="ph" data-photo="4"></div>
+      </div>
+      <svg class="rose" style="left:34%;top:-1%;width:20%"><use href="#rose"/></svg>
+      <svg class="rose" style="right:2%;bottom:6%;width:16%"><use href="#rose"/></svg>
+      <svg class="rose" style="left:20%;bottom:2%;width:13%"><use href="#rose"/></svg>
+      <svg class="fly"><use href="#butterfly"/></svg>
+    </div>
+    <button class="tap" data-go="pilih" type="button">Tap for surprise</button>
+  </section>
+
+  <!-- 3. Pilih kejutan -->
+  <section class="page" id="pilih" aria-label="Pilih kejutan">
+    <h1 class="script title">Choose the Surprise</h1>
+    <div class="choices">
+      <button class="choice" data-go="journey" type="button">
+        <svg viewBox="0 0 120 90"><use href="#camera"/></svg><span data-bind="l1">Journey</span>
+      </button>
+      <button class="choice" data-go="moment" type="button">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="56" r="38" fill="#e9e3d4" stroke="#b9a76b" stroke-width="6"/>
+          <circle cx="50" cy="56" r="31" fill="#fbf8ee"/>
+          <rect x="43" y="6" width="14" height="10" rx="2" fill="#c9b36a"/>
+          <rect x="47" y="13" width="6" height="8" fill="#b9a76b"/>
+          <g stroke="#6a5a2a" stroke-width="2.2" stroke-linecap="round"><path d="M50 30v6M50 76v6M24 56h6M70 56h6"/></g>
+          <path d="M50 56L50 38M50 56L64 62" stroke="#2c2412" stroke-width="3.4" stroke-linecap="round"/>
+          <circle cx="50" cy="56" r="3.5" fill="#2c2412"/>
+        </svg><span data-bind="l2">Moment</span>
+      </button>
+      <button class="choice" data-go="playlist" type="button">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="46" fill="#111"/>
+          <circle cx="50" cy="50" r="38" fill="none" stroke="#2c2c2c" stroke-width="1.5"/>
+          <circle cx="50" cy="50" r="31" fill="none" stroke="#262626" stroke-width="1.5"/>
+          <circle cx="50" cy="50" r="24" fill="none" stroke="#2c2c2c" stroke-width="1.5"/>
+          <path d="M18 30 A38 38 0 0 1 40 14" stroke="#555" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/>
+          <circle cx="50" cy="50" r="14" fill="#e5183b"/>
+          <circle cx="50" cy="50" r="3" fill="#111"/>
+        </svg><span data-bind="l3">Playlist</span>
+      </button>
+      <button class="choice" data-go="gift" type="button">
+        <svg viewBox="0 0 100 100">
+          <rect x="14" y="44" width="72" height="46" rx="3" fill="#d4162f"/>
+          <rect x="44" y="44" width="12" height="46" fill="#f1c24a"/>
+          <rect x="8" y="30" width="84" height="18" rx="3" fill="#e5223c"/>
+          <rect x="44" y="30" width="12" height="18" fill="#f1c24a"/>
+          <path d="M50 30C34 30 22 22 28 12C34 4 46 14 50 30ZM50 30C66 30 78 22 72 12C66 4 54 14 50 30Z" fill="#f1c24a" stroke="#c4912a" stroke-width="2"/>
+        </svg><span data-bind="l4">Gift</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 4. Journey -->
+  <section class="page" id="journey" aria-label="Journey">
+    <h2 class="script title" data-bind="l1">Journey</h2>
+    <div class="wall" id="wall"></div>
+  </section>
+
+  <!-- 5. Moment -->
+  <section class="page" id="moment" aria-label="Moment">
+    <div class="mscene">
+      <div class="mname">Untuk <span data-bind="to">Nama Penerima</span></div>
+      <div class="note" id="note"></div>
+      <div class="frame"><div class="ph" data-photo="5"></div></div>
+      <svg class="rose m-rose1"><use href="#rose"/></svg>
+      <svg class="rose m-rose2"><use href="#rose"/></svg>
+      <svg class="rose m-rose3"><use href="#rose"/></svg>
+      <svg class="cam" viewBox="0 0 120 90"><use href="#camera"/></svg>
+      <button class="deck" id="deck" type="button" aria-label="Putar musik">
+        <svg viewBox="0 0 200 130">
+          <g class="disc"><circle cx="100" cy="100" r="92" fill="#0d0d0f"/>
+            <circle cx="100" cy="100" r="76" fill="none" stroke="#232326" stroke-width="2"/>
+            <circle cx="100" cy="100" r="62" fill="none" stroke="#232326" stroke-width="2"/>
+            <path d="M30 70 A76 76 0 0 1 70 34" stroke="#666" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/>
+            <circle cx="100" cy="100" r="26" fill="#e5183b"/><circle cx="100" cy="100" r="4" fill="#0d0d0f"/></g>
+          <rect x="62" y="68" width="76" height="40" rx="22" fill="#fff"/>
+          <circle cx="84" cy="88" r="14" fill="#e5183b"/>
+          <path d="M80 81l12 7-12 7z" fill="#fff" class="ic-play"/>
+          <text x="106" y="92" font-family="Special Elite, monospace" font-size="9" fill="#333">Play Music</text>
+        </svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- 6. Playlist -->
+  <section class="page" id="playlist" aria-label="Playlist">
+    <h2 class="script title" data-bind="l3">Playlist</h2>
+    <div class="pscene">
+      <div class="screen" id="screen"><div class="lyric" id="lyric"></div></div>
+      <div class="player">
+        <button class="pbtn" id="pbtn" type="button" aria-label="Putar atau jeda"><svg viewBox="0 0 24 24" id="pico"><path d="M7 4l14 8-14 8z" fill="currentColor"/></svg></button>
+        <div class="ptitle" id="ptitle">Judul lagu</div>
+        <div class="pbar"><i id="pfill"></i></div>
+        <div class="pextra"><span id="partist">Artis</span><span id="ptime">0:00</span></div>
+      </div>
+      <div class="neon" aria-hidden="true">♫ ♪ ♫</div>
+    </div>
+  </section>
+
+  <!-- 7. Gift -->
+  <section class="page" id="gift" aria-label="Gift">
+    <h2 class="script title" data-bind="l4">Gift</h2>
+    <button class="giftbox" id="giftbox" type="button" aria-label="Buka hadiah">
+      <svg viewBox="0 0 100 100">
+        <rect x="14" y="46" width="72" height="46" rx="3" fill="#d4162f"/>
+        <rect x="44" y="46" width="12" height="46" fill="#f1c24a"/>
+        <g class="lid">
+          <rect x="8" y="30" width="84" height="20" rx="3" fill="#e5223c"/>
+          <rect x="44" y="30" width="12" height="20" fill="#f1c24a"/>
+          <path d="M50 30C34 30 22 22 28 12C34 4 46 14 50 30ZM50 30C66 30 78 22 72 12C66 4 54 14 50 30Z" fill="#f1c24a" stroke="#c4912a" stroke-width="2"/>
+        </g>
+      </svg>
+    </button>
+    <div class="gmsg" id="gmsg" aria-live="polite">
+      <h3 id="gtitle"></h3><p id="gbody"></p><div class="vch" id="gvch"></div>
+    </div>
+    <div class="hint" id="gtap">Tap the gift</div>
+  </section>
+</main>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Foto">
+  <figure><div class="ph" id="lbph"></div><figcaption id="lbcap"></figcaption></figure>
+</div>
+
+<script>
+/* =====================================================================
+   KONFIGURASI: ganti isi di bawah ini saja. Sisanya tidak perlu disentuh.
+   ---------------------------------------------------------------------
+   photos : daftar foto (maks 6 dipakai di kartu dan Moment, sisanya di Journey).
+            Isi dengan nama file, mis. "foto1.jpg" (taruh satu folder dengan index.html)
+            atau data URI. Kosong = tampil gambar pengganti.
+   ===================================================================== */
+const CONFIG = {
+  to: "Nama Penerima",
+  from: "Pengirim",
+  date: "30.11.2026",
+  labels: ["Journey", "Moment", "Playlist", "Gift"],
+
+  photos: ["", "", "", "", "", "", "", ""],
+
+  journey: [
+    { photo: 0, caption: "Awal cerita kita" },
+    { photo: 1, caption: "Hari yang seru" },
+    { photo: 2, caption: "Tertawa bareng" },
+    { photo: 3, caption: "Favoritku" },
+    { photo: 4, caption: "Selalu ada" },
+    { photo: 5, caption: "Terima kasih" }
+  ],
+
+  letter: [
+    "Selamat ulang tahun, sayang. Di hari spesialmu ini, aku cuma mau bilang terima kasih karena kamu sudah lahir ke dunia dan membawa begitu banyak kebahagiaan ke hidupku.",
+    "Kamu adalah hal terindah yang pernah hadir dalam hidupku, dan aku berharap bisa terus merayakan hari-hari bahagiamu tahun-tahun ke depan.",
+    "I love you so much, kini dan nanti."
+  ],
+
+  /* Musik: kosongkan src untuk memakai nada "Happy Birthday" bawaan.
+     Untuk lagu sendiri, taruh file mp3 di folder yang sama, mis. src: "lagu.mp3". */
+  song: {
+    title: "Happy Birthday",
+    artist: "Dimainkan kotak musik",
+    src: "",
+    /* Teks yang muncul bergantian di layar saat lagu diputar. Tulis kalimatmu sendiri. */
+    lines: [
+      "Hari ini hari milikmu",
+      "Semoga semua doamu terkabul",
+      "Terima kasih sudah ada",
+      "Tetap tersenyum seperti biasa",
+      "Aku sayang kamu"
+    ]
+  },
+
+  gift: {
+    title: "Hadiah untukmu",
+    body: "Hadiah kecil dariku. Tunjukkan layar ini ke aku untuk menukarnya.",
+    voucher: "Voucher makan malam berdua"
+  }
+};
+
+/* =================== Kode di bawah ini jangan diubah =================== */
+(function () {
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var C = CONFIG;
+
+  // gambar pengganti kalau foto belum diisi
+  function placeholder(i) {
+    var hues = [322, 335, 350, 310, 340, 328, 315, 345];
+    var h = hues[i % hues.length];
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(' + h + ',80%,86%)"/><stop offset="1" stop-color="hsl(' + (h + 12) + ',70%,66%)"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><circle cx="50" cy="38" r="16" fill="rgba(255,255,255,.75)"/><path d="M18 100C18 70 34 58 50 58s32 12 32 42z" fill="rgba(255,255,255,.75)"/><text x="50" y="94" text-anchor="middle" font-family="Georgia,serif" font-size="8" fill="hsl(' + h + ',55%,38%)">Foto ' + (i + 1) + '</text></svg>';
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+  }
+  function photo(i) { return C.photos[i] ? C.photos[i] : placeholder(i); }
+  function img(i, alt) { var e = new Image(); e.src = photo(i); e.alt = alt || ""; e.draggable = false; return e; }
+
+  // teks
+  var bind = { to: C.to, date: C.date, l1: C.labels[0], l2: C.labels[1], l3: C.labels[2], l4: C.labels[3] };
+  $$("[data-bind]").forEach(function (el) { el.textContent = bind[el.getAttribute("data-bind")]; });
+  $$("[data-photo]").forEach(function (el) { el.appendChild(img(+el.getAttribute("data-photo"))); });
+
+  // surat
+  var note = $("#note");
+  var greet = document.createElement("p"); greet.textContent = "Dear " + C.to + ","; note.appendChild(greet);
+  C.letter.forEach(function (t) { var p = document.createElement("p"); p.textContent = t; note.appendChild(p); });
+  var sign = document.createElement("p"); sign.textContent = "— " + C.from; note.appendChild(sign);
+
+  // journey
+  var wall = $("#wall"), lb = $("#lightbox");
+  C.journey.forEach(function (j) {
+    var b = document.createElement("button"); b.type = "button"; b.className = "pcard";
+    var ph = document.createElement("div"); ph.className = "ph"; ph.appendChild(img(j.photo, j.caption));
+    var s = document.createElement("small"); s.textContent = j.caption;
+    b.appendChild(ph); b.appendChild(s);
+    b.addEventListener("click", function () {
+      var box = $("#lbph"); box.innerHTML = ""; box.appendChild(img(j.photo, j.caption));
+      $("#lbcap").textContent = j.caption; lb.classList.add("on");
+    });
+    wall.appendChild(b);
+  });
+  lb.addEventListener("click", function () { lb.classList.remove("on"); });
+
+  // ---------- Navigasi lewat #hash ----------
+  var PAGES = ["intro", "kartu", "pilih", "journey", "moment", "playlist", "gift"];
+  var backBtn = $("#backBtn");
+  var parentOf = { kartu: "intro", pilih: "kartu", journey: "pilih", moment: "pilih", playlist: "pilih", gift: "pilih" };
+  var current = null, opened = false;
+  function show(name) {
+    if (PAGES.indexOf(name) < 0) name = "intro";
+    if (name !== "intro" && !opened) opened = true; // boleh langsung membuka halaman lewat link
+    current = name;
+    PAGES.forEach(function (p) { $("#" + p).classList.toggle("on", p === name); });
+    backBtn.classList.toggle("on", name !== "intro");
+    lb.classList.remove("on");
+    if (name !== "playlist" && name !== "moment") Music.pause();
+    if (name === "playlist") startSlides(); else stopSlides();
+    if (name !== "gift") { resetGift(); }
+    $("#" + name).scrollTop = 0;
+  }
+  function go(name) { if (location.hash.slice(1) === name) show(name); else location.hash = name; }
+  window.addEventListener("hashchange", function () { show(location.hash.slice(1)); });
+  $$("[data-go]").forEach(function (b) { b.addEventListener("click", function () { go(b.getAttribute("data-go")); }); });
+  backBtn.addEventListener("click", function () { go(parentOf[current] || "intro"); });
+
+  // amplop
+  var env = $("#env");
+  env.addEventListener("click", function () {
+    if (env.classList.contains("open")) return;
+    env.classList.add("open");
+    setTimeout(function () { go("kartu"); setTimeout(function () { env.classList.remove("open"); }, 700); }, 1900);
+  });
+
+  // ---------- Musik ----------
+  var Music = (function () {
+    var audio = null, ctx = null, master = null, timer = null, startAt = 0, pausedAt = 0, playing = false;
+    // Happy Birthday (domain publik), nada + durasi (ketukan)
+    var N = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392, A4: 440, Bb4: 466.16, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
+    var tune = [["G4", .75], ["G4", .25], ["A4", 1], ["G4", 1], ["C5", 1], ["B4x", 2],
+      ["G4", .75], ["G4", .25], ["A4", 1], ["G4", 1], ["D5", 1], ["C5", 2],
+      ["G4", .75], ["G4", .25], ["G5", 1], ["E5", 1], ["C5", 1], ["B4x", 1], ["A4", 1],
+      ["F5", .75], ["F5", .25], ["E5", 1], ["C5", 1], ["D5", 1], ["C5", 2.5]];
+    N.B4x = 493.88;
+    var BEAT = .52, total = 0;
+    tune.forEach(function (n) { total += n[1] * BEAT; });
+    total += 1.2;
+
+    function ensure() {
+      if (C.song.src) {
+        if (!audio) { audio = new Audio(C.song.src); audio.loop = true; }
+        return;
+      }
+      if (!ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        ctx = new AC(); master = ctx.createGain(); master.gain.value = .5;
+        var d = ctx.createDelay(); d.delayTime.value = .24; var fb = ctx.createGain(); fb.gain.value = .3;
+        d.connect(fb); fb.connect(d); master.connect(d); d.connect(ctx.destination); master.connect(ctx.destination);
+      }
+    }
+    function note(f, t, dur) {
+      var o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o2.type = "triangle"; o.frequency.value = f; o2.frequency.value = f * 2;
+      var g2 = ctx.createGain(); g2.gain.value = .25;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.55, t + .01); g.gain.exponentialRampToValueAtTime(.001, t + Math.max(dur * 1.5, .6));
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+      o.start(t); o2.start(t); o.stop(t + dur * 1.6 + .6); o2.stop(t + dur * 1.6 + .6);
+    }
+    function schedule(offset) {
+      var t = ctx.currentTime + .08 - offset, acc = 0;
+      tune.forEach(function (n) { var st = t + acc; if (st >= ctx.currentTime - .01) note(N[n[0]], st, n[1] * BEAT); acc += n[1] * BEAT; });
+      startAt = t;
+    }
+    function loopTick() {
+      clearInterval(timer);
+      timer = setInterval(function () {
+        if (!playing) return;
+        if (ctx.currentTime - startAt >= total) { schedule(0); }
+      }, 200);
+    }
+    function elapsed() {
+      if (C.song.src) return audio ? audio.currentTime : 0;
+      if (!playing || !ctx) return pausedAt;
+      return (ctx.currentTime - startAt) % total;
+    }
+    function duration() { return C.song.src ? (audio && isFinite(audio.duration) ? audio.duration : 0) : total; }
+    function play() {
+      ensure(); playing = true;
+      if (C.song.src) { audio.play().catch(function () {}); }
+      else if (ctx) { if (ctx.state === "suspended") ctx.resume(); schedule(pausedAt); loopTick(); }
+      ui();
+    }
+    function pause() {
+      if (!playing) return;
+      if (C.song.src) { audio.pause(); }
+      else if (ctx) { pausedAt = (ctx.currentTime - startAt) % total; clearInterval(timer); ctx.close(); ctx = null; master = null; }
+      playing = false; ui();
+    }
+    function toggle() { playing ? pause() : play(); }
+    function ui() {
+      $("#deck").classList.toggle("playing", playing);
+      $("#pico").innerHTML = playing ? '<path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor"/>' : '<path d="M7 4l14 8-14 8z" fill="currentColor"/>';
+      var ic = $(".ic-play"); if (ic) ic.setAttribute("d", playing ? "M80 80h4v16h-4zM88 80h4v16h-4z" : "M80 81l12 7-12 7z");
+      $("#deck").setAttribute("aria-label", playing ? "Jeda musik" : "Putar musik");
+    }
+    return { play: play, pause: pause, toggle: toggle, elapsed: elapsed, duration: duration, get playing() { return playing; } };
+  })();
+
+  $("#ptitle").textContent = C.song.title; $("#partist").textContent = C.song.artist;
+  $("#deck").addEventListener("click", Music.toggle);
+  $("#pbtn").addEventListener("click", Music.toggle);
+  function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
+  setInterval(function () {
+    var e = Music.elapsed(), d = Music.duration();
+    $("#pfill").style.width = (d ? Math.min(100, e / d * 100) : 0) + "%";
+    $("#ptime").textContent = fmt(e) + (d ? " / " + fmt(d) : "");
+  }, 250);
+
+  // slideshow di "TV" + teks bergantian
+  var scr = $("#screen"), slides = [], si = 0, st = null, li = 0, lt = null;
+  C.photos.forEach(function (_, i) {
+    var d = document.createElement("div"); d.className = "slide"; d.appendChild(img(i)); scr.insertBefore(d, scr.firstChild); slides.push(d);
+  });
+  function startSlides() {
+    stopSlides(); slides.forEach(function (s, i) { s.classList.toggle("on", i === si); });
+    st = setInterval(function () { slides[si].classList.remove("on"); si = (si + 1) % slides.length; slides[si].classList.add("on"); }, 3500);
+    var lines = C.song.lines || [], ly = $("#lyric"); ly.textContent = lines[0] || "";
+    lt = setInterval(function () { if (!lines.length) return; li = (li + 1) % lines.length; ly.textContent = lines[li]; }, 4200);
+  }
+  function stopSlides() { clearInterval(st); clearInterval(lt); }
+
+  // ---------- Hadiah + konfeti ----------
+  var gbox = $("#giftbox"), gmsg = $("#gmsg");
+  $("#gtitle").textContent = C.gift.title; $("#gbody").textContent = C.gift.body; $("#gvch").textContent = C.gift.voucher;
+  gbox.addEventListener("click", function () {
+    if (gbox.classList.contains("open")) return;
+    gbox.classList.add("open"); $("#gtap").style.visibility = "hidden";
+    setTimeout(function () { gmsg.classList.add("on"); }, 350); confetti();
+  });
+  function resetGift() { gbox.classList.remove("open"); gmsg.classList.remove("on"); $("#gtap").style.visibility = "visible"; }
+
+  var cv = $("#confetti"), cx = cv.getContext("2d"), bits = [], raf = null;
+  function size(c) { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; }
+  size(cv); addEventListener("resize", function () { size(cv); size(hv); });
+  function confetti() {
+    var cols = ["#ff4fc4", "#ffd9ee", "#f1c24a", "#ffffff", "#e5139d", "#78e03c"], W = cv.width, H = cv.height;
+    for (var i = 0; i < 140; i++) bits.push({ x: W / 2 + (Math.random() - .5) * W * .3, y: H * .55, vx: (Math.random() - .5) * 16 * devicePixelRatio, vy: (-Math.random() * 18 - 6) * devicePixelRatio, s: (4 + Math.random() * 7) * devicePixelRatio, r: Math.random() * 6, vr: (Math.random() - .5) * .4, c: cols[i % cols.length], heart: Math.random() < .3 });
+    if (!raf) raf = requestAnimationFrame(stepC);
+  }
+  function stepC() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    bits = bits.filter(function (b) { return b.y < cv.height + 40; });
+    bits.forEach(function (b) {
+      b.vy += .5 * devicePixelRatio; b.x += b.vx; b.y += b.vy; b.vx *= .99; b.r += b.vr;
+      cx.save(); cx.translate(b.x, b.y); cx.rotate(b.r); cx.fillStyle = b.c;
+      if (b.heart) { cx.font = (b.s * 2.2) + "px serif"; cx.fillText("♥", -b.s, b.s); } else cx.fillRect(-b.s / 2, -b.s / 3, b.s, b.s * .6);
+      cx.restore();
+    });
+    raf = bits.length ? requestAnimationFrame(stepC) : null;
+  }
+
+  // ---------- Hati melayang di latar ----------
+  var hv = $("#hearts"), hx = hv.getContext("2d"), hs = [];
+  size(hv);
+  var reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  for (var i = 0; i < 16; i++) hs.push({ x: Math.random(), y: Math.random(), s: 8 + Math.random() * 18, v: .0004 + Math.random() * .0007, p: Math.random() * 6, a: .12 + Math.random() * .25 });
+  function drawH() {
+    hx.clearRect(0, 0, hv.width, hv.height);
+    hs.forEach(function (h) {
+      if (!reduce) { h.y -= h.v; if (h.y < -.05) { h.y = 1.05; h.x = Math.random(); } }
+      var x = (h.x + Math.sin(h.p + h.y * 6) * .02) * hv.width, y = h.y * hv.height;
+      hx.globalAlpha = h.a; hx.fillStyle = "#ffb3e6"; hx.font = (h.s * devicePixelRatio) + "px serif"; hx.fillText("♥", x, y);
+    });
+    requestAnimationFrame(drawH);
+  }
+  drawH();
+
+  show(location.hash.slice(1) || "intro");
+})();
+</script>
