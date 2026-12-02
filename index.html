@@ -151,7 +151,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px s
 .mname { position: absolute; left: 2%; top: 0; z-index: 4; font: 400 clamp(2rem, 9vw, 3rem)/1 var(--script); color: #ffe3f4; text-shadow: 0 2px 14px rgba(255,79,196,.8); transform: rotate(-4deg); }
 .frame { position: absolute; right: 0; top: 14%; width: 40%; aspect-ratio: 3 / 4; padding: 6%; background: linear-gradient(135deg, #f7d77c, #b5812a 45%, #f1cd6a 70%, #8a5e17); box-shadow: 0 10px 20px rgba(0,0,0,.45); border-radius: 4px; transform: rotate(2deg); }
 .frame .ph { position: absolute; inset: 6%; border-radius: 2px; }
-.m-rose1 { left: -5%; top: 14%; width: 22%; } .m-rose2 { left: 6%; top: 60%; width: 20%; } .m-rose3 { right: -4%; top: 12%; width: 20%; }
+.m-rose1 { left: -5%; top: 72%; width: 20%; } .m-rose2 { left: 53%; top: 70%; width: 17%; } .m-rose3 { right: -4%; top: 12%; width: 20%; }
 .cam { position: absolute; right: 0; bottom: 16%; width: 30%; filter: drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
 .deck { position: absolute; left: 10%; bottom: 0; width: 56%; aspect-ratio: 1.55; background: none; border: 0; padding: 0; cursor: pointer; color: #fff; }
 .deck svg { width: 100%; height: 100%; overflow: visible; }
@@ -165,7 +165,8 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px s
 .screen { position: relative; aspect-ratio: 16 / 10; border-radius: 10px; overflow: hidden; background: linear-gradient(160deg, #9b1fb0, #ff4fc4 70%, #ffb0e2); box-shadow: 0 0 0 6px #18091c, 0 0 0 8px #3a2540, 0 18px 30px rgba(0,0,0,.5); display: grid; place-items: center; }
 .screen .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s; }
 .screen .slide.on { opacity: 1; }
-.screen .slide img { width: 100%; height: 100%; object-fit: cover; display: block; filter: saturate(1.05); }
+.screen .slide img { width: 100%; height: 100%; object-fit: contain; display: block; position: relative; filter: saturate(1.05); }
+.screen .slide .blur { position: absolute; inset: -20px; background: center / cover; filter: blur(14px) brightness(.7); }
 .screen::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 45%, rgba(40,0,50,.78)); }
 .lyric { position: absolute; z-index: 2; left: 10px; right: 10px; bottom: 12px; text-align: center; font: 500 clamp(1rem, 4.3vw, 1.3rem)/1.25 var(--serif); font-style: italic; color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.6); min-height: 2.6em; text-wrap: balance; }
 .player { background: rgba(20,2,28,.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,160,225,.35); border-radius: 18px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; }
@@ -175,6 +176,9 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px s
 .pbar { height: 5px; border-radius: 4px; background: rgba(255,255,255,.2); overflow: hidden; }
 .pbar i { display: block; height: 100%; width: 0; background: var(--hot); }
 .pextra { display: flex; justify-content: space-between; align-items: center; gap: 10px; grid-column: 1 / -1; font: 400 .7rem/1 var(--type); letter-spacing: .08em; color: var(--blush); opacity: .8; }
+.yt { display: grid; gap: 8px; justify-items: center; }
+.yt iframe { width: 100%; aspect-ratio: 16 / 9; min-height: 200px; border: 0; border-radius: 12px; background: #000; }
+.yt a { font: 400 .72rem/1.4 var(--type); color: var(--blush); }
 .neon { text-align: center; font-size: 3.2rem; line-height: 1; color: #bfeaff; text-shadow: 0 0 6px #7cd6ff, 0 0 16px #2aa7ff, 0 0 32px #2aa7ff; animation: flick 3s infinite; }
 @keyframes flick { 0%, 92%, 100% { opacity: 1; } 94% { opacity: .55; } 96% { opacity: 1; } 97% { opacity: .7; } }
 
@@ -399,34 +403,39 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px s
             atau data URI. Kosong = tampil gambar pengganti.
    ===================================================================== */
 const CONFIG = {
-  to: "Nama Penerima",
-  from: "Pengirim",
-  date: "30.11.2026",
+  to: "Ayunii",
+  from: "rhn",
+  date: "19.01.2027",
   labels: ["Journey", "Moment", "Playlist", "Gift"],
 
-  photos: ["", "", "", "", "", "", "", ""],
+  photos: ["foto1.jpg", "foto2.jpg", "foto3.jpg", "foto4.jpg", "foto5.jpg", "foto1.jpg", "foto2.jpg", "foto3.jpg"],
+  /* Titik fokus tiap slot saat foto dipotong: "kiri-kanan% atas-bawah%". */
+  focus: ["45% 50%", "50% 30%", "45% 45%", "45% 62%", "35% 65%", "55% 50%", "50% 45%", "45% 45%"],
 
   journey: [
-    { photo: 0, caption: "Awal cerita kita" },
-    { photo: 1, caption: "Hari yang seru" },
-    { photo: 2, caption: "Tertawa bareng" },
-    { photo: 3, caption: "Favoritku" },
-    { photo: 4, caption: "Selalu ada" },
-    { photo: 5, caption: "Terima kasih" }
+    { photo: 0, caption: "Favoritku" },
+    { photo: 1, caption: "Gemas banget" },
+    { photo: 2, caption: "Hari yang seru" },
+    { photo: 3, caption: "Jalan bareng" },
+    { photo: 4, caption: "Momen kita" }
   ],
 
+
   letter: [
-    "Selamat ulang tahun, sayang. Di hari spesialmu ini, aku cuma mau bilang terima kasih karena kamu sudah lahir ke dunia dan membawa begitu banyak kebahagiaan ke hidupku.",
-    "Kamu adalah hal terindah yang pernah hadir dalam hidupku, dan aku berharap bisa terus merayakan hari-hari bahagiamu tahun-tahun ke depan.",
-    "I love you so much, kini dan nanti."
+    "Selamat ulang tahun, Sayangg akuu.",
+    "Di hari spesialmu ini, aku berdoa semoga kamu selalu diberi kesehatan, umur yang berkah, dan hati yang tenang. Semoga setiap lelahmu terbayar dengan hasil yang manis, dan rezekimu selalu dilapangkan.",
+    "Semoga kita juga bisa terus saling menguatkan dan bertumbuh jadi pribadi yang lebih baik. I love you so much, kini dan nanti."
   ],
+
 
   /* Musik: kosongkan src untuk memakai nada "Happy Birthday" bawaan.
      Untuk lagu sendiri, taruh file mp3 di folder yang sama, mis. src: "lagu.mp3". */
   song: {
-    title: "Happy Birthday",
-    artist: "Dimainkan kotak musik",
+    title: "Perfect",
+    artist: "Ed Sheeran",
     src: "",
+    /* Kode video YouTube (bagian setelah v= di link). Kosongkan untuk memakai src / nada bawaan. */
+    youtube: "cNGjD0VG4R8",
     /* Teks yang muncul bergantian di layar saat lagu diputar. Tulis kalimatmu sendiri. */
     lines: [
       "Hari ini hari milikmu",
@@ -458,7 +467,7 @@ const CONFIG = {
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
   }
   function photo(i) { return C.photos[i] ? C.photos[i] : placeholder(i); }
-  function img(i, alt) { var e = new Image(); e.src = photo(i); e.alt = alt || ""; e.draggable = false; return e; }
+  function img(i, alt) { var e = new Image(); e.src = photo(i); e.alt = alt || ""; e.draggable = false; e.style.objectPosition = (C.focus && C.focus[i]) || "50% 50%"; return e; }
 
   // teks
   var bind = { to: C.to, date: C.date, l1: C.labels[0], l2: C.labels[1], l3: C.labels[2], l4: C.labels[3] };
@@ -500,6 +509,7 @@ const CONFIG = {
     lb.classList.remove("on");
     if (name !== "playlist" && name !== "moment") Music.pause();
     if (name === "playlist") startSlides(); else stopSlides();
+    ytShow(name === "playlist");
     if (name !== "gift") { resetGift(); }
     $("#" + name).scrollTop = 0;
   }
@@ -591,7 +601,7 @@ const CONFIG = {
   })();
 
   $("#ptitle").textContent = C.song.title; $("#partist").textContent = C.song.artist;
-  $("#deck").addEventListener("click", Music.toggle);
+  $("#deck").addEventListener("click", function () { if (C.song.youtube) go("playlist"); else Music.toggle(); });
   $("#pbtn").addEventListener("click", Music.toggle);
   function fmt(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   setInterval(function () {
@@ -600,10 +610,33 @@ const CONFIG = {
     $("#ptime").textContent = fmt(e) + (d ? " / " + fmt(d) : "");
   }, 250);
 
+  // pemutar resmi YouTube (menggantikan pemutar biasa kalau song.youtube diisi)
+  var yt = null;
+  if (C.song.youtube) {
+    var pl = $("#playlist .player"); pl.style.display = "none";
+    yt = document.createElement("div"); yt.className = "yt"; pl.parentNode.insertBefore(yt, pl);
+  }
+  function ytShow(on) {
+    if (!yt) return;
+    if (!on) { yt.innerHTML = ""; return; }
+    if (yt.firstChild) return;
+    var id = encodeURIComponent(C.song.youtube);
+    var f = document.createElement("iframe");
+    f.src = "https://www.youtube.com/embed/" + id + "?playsinline=1&rel=0";
+    f.title = C.song.artist + " - " + C.song.title;
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    var a = document.createElement("a"); a.href = "https://www.youtube.com/watch?v=" + id; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "Tidak bisa diputar? Buka di YouTube";
+    yt.appendChild(f); yt.appendChild(a);
+  }
+
   // slideshow di "TV" + teks bergantian
   var scr = $("#screen"), slides = [], si = 0, st = null, li = 0, lt = null;
-  C.photos.forEach(function (_, i) {
-    var d = document.createElement("div"); d.className = "slide"; d.appendChild(img(i)); scr.insertBefore(d, scr.firstChild); slides.push(d);
+  C.photos.forEach(function (f, i) {
+    if (f && C.photos.indexOf(f) !== i) return; // foto yang sama tidak diulang di slideshow
+    var d = document.createElement("div"); d.className = "slide"; if (f) { var bl = document.createElement("div"); bl.className = "blur"; bl.style.backgroundImage = "url(\"" + f + "\")"; d.appendChild(bl); }
+    d.appendChild(img(i)); scr.insertBefore(d, scr.firstChild); slides.push(d);
   });
   function startSlides() {
     stopSlides(); slides.forEach(function (s, i) { s.classList.toggle("on", i === si); });
