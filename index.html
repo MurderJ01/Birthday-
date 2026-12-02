@@ -198,18 +198,8 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px s
 
 #gvch .vch + .vch { margin-top: 8px; }
 #gvch .vch.new { background: #ffe3f4; font-weight: 700; }
-#bgm { position: fixed; z-index: 15; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); width: 200px; height: 200px; transform: translateX(-50%); border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 8px 20px rgba(0,0,0,.45); }
-#bgm iframe { width: 100%; height: 100%; border: 0; display: block; }
-#bgm.off { left: -9999px; }
-/* di layar HP, halaman berhenti di atas pemutar supaya tidak tertutup */
-body.has-bgm:not(.on-list) #stage { height: calc(100% - 216px - env(safe-area-inset-bottom, 0px)); }
-body.has-bgm .page { justify-content: safe center; }
-body.has-bgm #gift { gap: 10px; }
-body.has-bgm #gift .giftbox { width: 110px; flex: none; margin-top: 14px; }
-body.has-bgm .gmsg { padding: 14px 16px; }
-body.has-bgm .gmsg h3 { font-size: 1.8rem; }
-body.has-bgm #gvch .vch { margin-top: 6px; padding: 6px; }
-@media (min-width: 900px) { #bgm { left: 16px; transform: none; } body.has-bgm:not(.on-list) #stage { height: 100%; } }
+
+#gift { justify-content: safe center; }
 .muted-note { position: fixed; z-index: 15; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); text-align: center; font: 400 .66rem/1 var(--type); letter-spacing: .14em; color: rgba(255,217,238,.65); pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -467,8 +457,8 @@ const CONFIG = {
     prizes: ["Dinner Date", "Bioskop Date", "Bucket Flower", "Check Out Shop"]
   },
 
-  /* Musik instrumen latar: kode video YouTube (bagian setelah v= di link). Kosongkan untuk mematikan. */
-  backsound: "zacz0peT0BA"
+  /* Musik instrumen latar: nama file mp3 di folder yang sama. Kosongkan untuk mematikan. */
+  backsound: "backsound.mp3.mp3"
 };
 
 /* =================== Kode di bawah ini jangan diubah =================== */
@@ -650,30 +640,17 @@ const CONFIG = {
     yt.appendChild(f); yt.appendChild(a);
   }
 
-  // ---------- Instrumen latar (pemutar resmi YouTube) ----------
-  var bgm = null, bgmReady = false, bgmWanted = false;
-  if (C.backsound) {
-    document.body.classList.add("has-bgm");
-    var box = document.createElement("div"); box.id = "bgm"; var slot = document.createElement("div"); box.appendChild(slot); document.body.appendChild(box);
-    window.onYouTubeIframeAPIReady = function () {
-      bgm = new YT.Player(slot, {
-        width: "200", height: "200", videoId: C.backsound,
-        playerVars: { playsinline: 1, rel: 0, loop: 1, playlist: C.backsound },
-        events: { onReady: function () { bgmReady = true; bgmSync(); } }
-      });
-    };
-    var tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
-  }
+  // ---------- Instrumen latar (file mp3) ----------
+  var bgm = null, bgmWanted = false;
+  if (C.backsound) { bgm = new Audio(C.backsound); bgm.loop = true; bgm.preload = "auto"; bgm.volume = .8; }
   function bgmSync() {
-    var box = $("#bgm"); if (!box) return;
-    var onList = current === "playlist";
-    box.classList.toggle("off", onList);
-    document.body.classList.toggle("on-list", onList);
-    if (!bgmReady) return;
-    if (onList) bgm.pauseVideo(); else if (bgmWanted) bgm.playVideo();
+    if (!bgm) return;
+    if (current === "playlist" || document.hidden || !bgmWanted) bgm.pause();
+    else if (bgm.paused) { var p = bgm.play(); if (p) p.catch(function () {}); }
   }
-  $("#env").addEventListener("click", function () { bgmWanted = true; bgmSync(); });
-  $$("[data-go]").forEach(function (b) { b.addEventListener("click", function () { bgmWanted = true; }); });
+  // browser baru mengizinkan suara setelah layar disentuh
+  document.addEventListener("click", function () { bgmWanted = true; bgmSync(); });
+  document.addEventListener("visibilitychange", bgmSync);
 
   // slideshow di "TV" + teks bergantian
   var scr = $("#screen"), slides = [], si = 0, st = null, li = 0, lt = null;
