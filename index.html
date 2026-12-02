@@ -196,6 +196,20 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px s
 .gmsg .vch { margin-top: 14px; border: 2px dashed #c06aa8; padding: 10px; font: 400 .82rem/1.3 var(--type); color: var(--wine); letter-spacing: .06em; text-transform: uppercase; }
 #confetti { position: fixed; inset: 0; z-index: 25; pointer-events: none; }
 
+#gvch .vch + .vch { margin-top: 8px; }
+#gvch .vch.new { background: #ffe3f4; font-weight: 700; }
+#bgm { position: fixed; z-index: 15; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); width: 200px; height: 200px; transform: translateX(-50%); border-radius: 12px; overflow: hidden; background: #000; box-shadow: 0 8px 20px rgba(0,0,0,.45); }
+#bgm iframe { width: 100%; height: 100%; border: 0; display: block; }
+#bgm.off { left: -9999px; }
+/* di layar HP, halaman berhenti di atas pemutar supaya tidak tertutup */
+body.has-bgm:not(.on-list) #stage { height: calc(100% - 216px - env(safe-area-inset-bottom, 0px)); }
+body.has-bgm .page { justify-content: safe center; }
+body.has-bgm #gift { gap: 10px; }
+body.has-bgm #gift .giftbox { width: 110px; flex: none; margin-top: 14px; }
+body.has-bgm .gmsg { padding: 14px 16px; }
+body.has-bgm .gmsg h3 { font-size: 1.8rem; }
+body.has-bgm #gvch .vch { margin-top: 6px; padding: 6px; }
+@media (min-width: 900px) { #bgm { left: 16px; transform: none; } body.has-bgm:not(.on-list) #stage { height: 100%; } }
 .muted-note { position: fixed; z-index: 15; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); text-align: center; font: 400 .66rem/1 var(--type); letter-spacing: .14em; color: rgba(255,217,238,.65); pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -384,7 +398,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px s
       </svg>
     </button>
     <div class="gmsg" id="gmsg" aria-live="polite">
-      <h3 id="gtitle"></h3><p id="gbody"></p><div class="vch" id="gvch"></div>
+      <h3 id="gtitle"></h3><p id="gbody"></p><div id="gvch"></div>
     </div>
     <div class="hint" id="gtap">Tap the gift</div>
   </section>
@@ -447,10 +461,14 @@ const CONFIG = {
   },
 
   gift: {
-    title: "Hadiah untukmu",
-    body: "Hadiah kecil dariku. Tunjukkan layar ini ke aku untuk menukarnya.",
-    voucher: "Voucher makan malam berdua"
-  }
+    title: "Selamat, kamu dapat!",
+    body: "Tunjukkan layar ini ke aku untuk menukarnya.",
+    chances: 3, /* berapa kali boleh mengetuk kado */
+    prizes: ["Dinner Date", "Bioskop Date", "Bucket Flower", "Check Out Shop"]
+  },
+
+  /* Musik instrumen latar: kode video YouTube (bagian setelah v= di link). Kosongkan untuk mematikan. */
+  backsound: "zacz0peT0BA"
 };
 
 /* =================== Kode di bawah ini jangan diubah =================== */
@@ -510,7 +528,8 @@ const CONFIG = {
     if (name !== "playlist" && name !== "moment") Music.pause();
     if (name === "playlist") startSlides(); else stopSlides();
     ytShow(name === "playlist");
-    if (name !== "gift") { resetGift(); }
+    bgmSync();
+    resetGift();
     $("#" + name).scrollTop = 0;
   }
   function go(name) { if (location.hash.slice(1) === name) show(name); else location.hash = name; }
@@ -631,6 +650,31 @@ const CONFIG = {
     yt.appendChild(f); yt.appendChild(a);
   }
 
+  // ---------- Instrumen latar (pemutar resmi YouTube) ----------
+  var bgm = null, bgmReady = false, bgmWanted = false;
+  if (C.backsound) {
+    document.body.classList.add("has-bgm");
+    var box = document.createElement("div"); box.id = "bgm"; var slot = document.createElement("div"); box.appendChild(slot); document.body.appendChild(box);
+    window.onYouTubeIframeAPIReady = function () {
+      bgm = new YT.Player(slot, {
+        width: "200", height: "200", videoId: C.backsound,
+        playerVars: { playsinline: 1, rel: 0, loop: 1, playlist: C.backsound },
+        events: { onReady: function () { bgmReady = true; bgmSync(); } }
+      });
+    };
+    var tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
+  }
+  function bgmSync() {
+    var box = $("#bgm"); if (!box) return;
+    var onList = current === "playlist";
+    box.classList.toggle("off", onList);
+    document.body.classList.toggle("on-list", onList);
+    if (!bgmReady) return;
+    if (onList) bgm.pauseVideo(); else if (bgmWanted) bgm.playVideo();
+  }
+  $("#env").addEventListener("click", function () { bgmWanted = true; bgmSync(); });
+  $$("[data-go]").forEach(function (b) { b.addEventListener("click", function () { bgmWanted = true; }); });
+
   // slideshow di "TV" + teks bergantian
   var scr = $("#screen"), slides = [], si = 0, st = null, li = 0, lt = null;
   C.photos.forEach(function (f, i) {
@@ -646,15 +690,35 @@ const CONFIG = {
   }
   function stopSlides() { clearInterval(st); clearInterval(lt); }
 
-  // ---------- Hadiah + konfeti ----------
-  var gbox = $("#giftbox"), gmsg = $("#gmsg");
-  $("#gtitle").textContent = C.gift.title; $("#gbody").textContent = C.gift.body; $("#gvch").textContent = C.gift.voucher;
+  // ---------- Hadiah acak + konfeti ----------
+  var gbox = $("#giftbox"), gmsg = $("#gmsg"), gtap = $("#gtap");
+  var KEY = "kado-hadiah", MAX = Math.min(C.gift.chances, C.gift.prizes.length), won = [], busy = false, gt = [];
+  try { won = JSON.parse(localStorage.getItem(KEY) || "[]").filter(function (x) { return C.gift.prizes.indexOf(x) >= 0; }).slice(0, MAX); } catch (e) { won = []; }
+  function renderGift(fresh) {
+    var left = MAX - won.length;
+    $("#gtitle").textContent = C.gift.title; $("#gbody").textContent = C.gift.body;
+    var list = $("#gvch"); list.innerHTML = "";
+    won.forEach(function (w, i) { var d = document.createElement("div"); d.className = "vch" + (fresh && i === won.length - 1 ? " new" : ""); d.textContent = (i + 1) + ". " + w; list.appendChild(d); });
+    gtap.textContent = left ? "Tap the gift (" + left + "x lagi)" : "Kesempatan sudah habis";
+  }
+  function openGift() { gbox.classList.add("open"); gmsg.classList.add("on"); }
   gbox.addEventListener("click", function () {
-    if (gbox.classList.contains("open")) return;
-    gbox.classList.add("open"); $("#gtap").style.visibility = "hidden";
-    setTimeout(function () { gmsg.classList.add("on"); }, 350); confetti();
+    if (busy || won.length >= MAX) return;
+    busy = true;
+    gbox.classList.remove("open"); gmsg.classList.remove("on");
+    gt.push(setTimeout(function () {
+      var pool = C.gift.prizes.filter(function (x) { return won.indexOf(x) < 0; });
+      won.push(pool[Math.floor(Math.random() * pool.length)]);
+      try { localStorage.setItem(KEY, JSON.stringify(won)); } catch (e) {}
+      renderGift(true); openGift(); confetti(); busy = false;
+      gt.push(setTimeout(function () { $("#gift").scrollTo({ top: 9999, behavior: "smooth" }); }, 600));
+    }, 700));
   });
-  function resetGift() { gbox.classList.remove("open"); gmsg.classList.remove("on"); $("#gtap").style.visibility = "visible"; }
+  function resetGift() {
+    gt.forEach(clearTimeout); gt = []; busy = false;
+    renderGift(false);
+    if (won.length >= MAX) openGift(); else { gbox.classList.remove("open"); gmsg.classList.remove("on"); }
+  }
 
   var cv = $("#confetti"), cx = cv.getContext("2d"), bits = [], raf = null;
   function size(c) { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; }
